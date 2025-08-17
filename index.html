@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jam Digital - Jakarta (GMT+7)</title>
+  <style>
+    :root{
+      --bg1: #000000;
+      --bg2: #3b3b3b;
+      --accent: #1976d2; /* aksen kecil */
+      --glass: rgba(255,255,255,0.06);
+      --card-radius: 18px;
+      --shadow: 0 8px 30px rgba(0,0,0,0.6);
+      --mono: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{
+      height:100%;
+      font-family:var(--mono);
+      background: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 100%);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      color: #e9eef6;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .wrap{
+      width:100%;
+      max-width:540px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border-radius:var(--card-radius);
+      box-shadow: var(--shadow);
+      padding:28px;
+      border: 1px solid rgba(255,255,255,0.04);
+      backdrop-filter: blur(6px);
+    }
+
+    .top-row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:12px;
+    }
+
+    .brand{
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+
+    .logo{
+      width:56px;
+      height:56px;
+      border-radius:12px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:700;
+      font-size:18px;
+      letter-spacing:0.6px;
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+
+    .brand .title{
+      line-height:1;
+    }
+
+    .brand .title .main{
+      font-size:16px;
+      font-weight:700;
+    }
+
+    .brand .title .sub{
+      font-size:12px;
+      opacity:0.7;
+      margin-top:2px;
+    }
+
+    .timezone{
+      font-size:12px;
+      padding:8px 10px;
+      border-radius:999px;
+      background:var(--glass);
+      border:1px solid rgba(255,255,255,0.03);
+      color: #dbe9ff;
+      white-space:nowrap;
+    }
+
+    .clock{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:10px;
+      padding:22px;
+      border-radius:12px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.35), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.02);
+    }
+
+    .time{
+      font-size:62px;
+      font-weight:800;
+      letter-spacing:4px;
+      font-family: 'Segoe UI Variable', var(--mono);
+      text-shadow: 0 6px 20px rgba(0,0,0,0.6);
+      display:flex;
+      align-items:baseline;
+      gap:12px;
+      flex-wrap:wrap;
+      justify-content:center;
+    }
+
+    .ampm{
+      font-size:18px;
+      font-weight:700;
+      opacity:0.85;
+    }
+
+    .date{
+      font-size:15px;
+      opacity:0.82;
+      letter-spacing:0.6px;
+    }
+
+    .extras{
+      display:flex;
+      gap:12px;
+      margin-top:8px;
+      flex-wrap:wrap;
+      justify-content:center;
+    }
+
+    .chip{
+      padding:8px 12px;
+      border-radius:999px;
+      background:rgba(255,255,255,0.02);
+      border:1px solid rgba(255,255,255,0.03);
+      font-size:13px;
+      opacity:0.95;
+    }
+
+    /* small screens adjustments */
+    @media (max-width:420px){
+      .time{ font-size:44px; letter-spacing:2px; }
+      .logo{ width:48px; height:48px; font-size:16px; }
+      .wrap{ padding:18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" role="region" aria-label="Jam digital Jakarta">
+    <div class="top-row">
+      <div class="brand" aria-hidden="true">
+        <div class="logo">JD</div>
+        <div class="title">
+          <div class="main">Jam Digital</div>
+          <div class="sub">Zona: Jakarta · GMT+7</div>
+        </div>
+      </div>
+      <div class="timezone" id="tzLabel">Asia/Jakarta</div>
+    </div>
+
+    <div class="clock" id="clockCard">
+      <div class="time" id="timeDisplay" aria-live="polite">--:--:--</div>
+      <div class="date" id="dateDisplay">Loading tanggal…</div>
+
+      <div class="extras" id="extrasRow">
+        <div class="chip" id="dayName">—</div>
+        <div class="chip" id="utcOffset">UTC+7</div>
+        <div class="chip" id="checkedLabel">Status: <span id="checkStatus">memeriksa</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * checkJam()
+     * - Fungsi wajib: "check jam" pada zona Asia/Jakarta (GMT+7)
+     * - Mengembalikan objek waktu (jam, menit, detik, tanggal lengkap)
+     * - Menggunakan Intl / toLocaleString dengan timeZone 'Asia/Jakarta'
+     *
+     * Catatan: browser modern mendukung Intl. Jika tidak tersedia, fallback ke perhitungan manual menggunakan UTC +7.
+     */
+    function checkJam() {
+      const tz = 'Asia/Jakarta';
+      // Default object
+      const nowObj = {
+        hours: 0,
+        minutes: 0,
+        seconds: 0,
+        dayName: '',
+        dateString: '',
+        iso: '',
+        utcOffset: '+7',
+        ok: true,
+      };
+
+      try {
+        // Gunakan Intl.DateTimeFormat untuk mendapatkan bagian-bagian waktu pada zona yang diminta
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: tz,
+          hour12: false,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          weekday: 'long',
+          day: '2-digit',
+          month: 'long',
+          year: 'numeric'
+        }).formatToParts(new Date());
+
+        // Ambil nilai dari parts
+        const map = {};
+        for (const p of parts) {
+          if (p.type && p.value) map[p.type] = p.value;
+        }
+
+        // Compose results
+        nowObj.hours = Number(map.hour ?? 0);
+        nowObj.minutes = Number(map.minute ?? 0);
+        nowObj.seconds = Number(map.second ?? 0);
+        nowObj.dayName = map.weekday ?? '';
+        nowObj.dateString = `${map.day ?? '--'} ${map.month ?? ''} ${map.year ?? ''}`;
+        nowObj.iso = `${map.year ?? '----'}-${(map.month ? ('') : '')}`; // optional
+        nowObj.utcOffset = '+7';
+        nowObj.ok = true;
+      } catch (e) {
+        // Fallback: hitung manual dari waktu UTC ditambah 7 jam
+        try {
+          const d = new Date();
+          // waktu UTC + 7 jam
+          const utcMs = d.getTime() + (d.getTimezoneOffset() * 60000);
+          const jktMs = utcMs + (7 * 3600000);
+          const jkt = new Date(jktMs);
+
+          nowObj.hours = jkt.getUTCHours();
+          nowObj.minutes = jkt.getUTCMinutes();
+          nowObj.seconds = jkt.getUTCSeconds();
+          nowObj.dayName = jkt.toLocaleDateString('id-ID', { weekday: 'long' });
+          nowObj.dateString = jkt.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+          nowObj.iso = jkt.toISOString();
+          nowObj.utcOffset = '+7';
+          nowObj.ok = false; // menandakan fallback dipakai
+        } catch (err) {
+          nowObj.ok = false;
+        }
+      }
+      return nowObj;
+    }
+
+    // Format dua digit
+    function two(n){ return String(n).padStart(2,'0'); }
+
+    // Update UI
+    function updateClock() {
+      const data = checkJam(); // <-- pemanggilan fungsi "checkJam" (wajib)
+      const timeEl = document.getElementById('timeDisplay');
+      const dateEl = document.getElementById('dateDisplay');
+      const dayEl = document.getElementById('dayName');
+      const utcEl = document.getElementById('utcOffset');
+      const statusEl = document.getElementById('checkStatus');
+
+      // Format waktu jam:menit:detik
+      timeEl.innerHTML = `${two(data.hours)}:<span style="opacity:0.95">${two(data.minutes)}</span>:<span style="opacity:0.75">${two(data.seconds)}</span>`;
+
+      // Tanggal & nama hari (dalam bahasa Indonesia bila tersedia)
+      // Jika checkJam berhasil menggunakan Intl dengan 'en-GB' tadi, dayName mungkin dalam bahasa Inggris.
+      // Kita coba tampilkan dayName dalam bahasa Indonesia dengan toLocaleDateString bila perlu.
+      // Buat tanggal bahasa Indonesia:
+      try {
+        const d = new Date();
+        // get Jakarta date/time by constructing using timezone string via toLocaleString
+        const jktStr = d.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' });
+        const jktDate = new Date(jktStr);
+        dateEl.textContent = jktDate.toLocaleDateString('id-ID', { day:'2-digit', month:'long', year:'numeric' });
+        dayEl.textContent = jktDate.toLocaleDateString('id-ID', { weekday:'long' });
+      } catch (e) {
+        // jika gagal, gunakan data dari checkJam()
+        dateEl.textContent = data.dateString || '—';
+        dayEl.textContent = data.dayName || '—';
+      }
+
+      utcEl.textContent = 'UTC' + data.utcOffset;
+      statusEl.textContent = data.ok ? 'terverifikasi' : 'fallback';
+    }
+
+    // Jalankan update pertama segera, lalu interval setiap 500ms agar detik smooth dan tetap akurat.
+    updateClock();
+    // Perbarui setiap 500ms
+    setInterval(updateClock, 500);
+
+    // Biar label timezone eksplisit terlihat
+    document.getElementById('tzLabel').textContent = 'Asia/Jakarta · GMT+7';
+
+    // Untuk aksesibilitas: beri title pada elemen jam
+    document.getElementById('timeDisplay').setAttribute('title', 'Waktu lokal Jakarta (GMT+7)');
+  </script>
+</body>
+</html>
